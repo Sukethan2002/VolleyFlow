@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "VolleyFlow Web — persistent history",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "web-server",
+      "toolArgs": [
+        "--web-hostname", "localhost",
+        "--web-port", "8080"
+      ]
+    }
+  ]
+}

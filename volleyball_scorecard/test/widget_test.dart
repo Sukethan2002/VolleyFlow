@@ -1,0 +1,303 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:volleyball_scorecard/app/app.dart';
+import 'package:volleyball_scorecard/data/team_repository.dart';
+import 'package:volleyball_scorecard/data/match_draft_repository.dart';
+import 'package:volleyball_scorecard/screens/toss_setup_screen.dart';
+
+void main() {
+  setUp(() {
+    MatchDraftRepository.available.value = false;
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+  testWidgets(
+    'New Match has no Leave; toss and live Leave require confirmation',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const VolleyballScorecardApp());
+      expect(find.text('Leave'), findsNothing);
+      Future<void> enterMatch() async {
+        await tester.enterText(find.byType(TextField).at(0), 'Eagles');
+        await tester.enterText(find.byType(TextField).at(1), 'Falcons');
+        await tester.ensureVisible(find.text('Continue to toss setup'));
+        await tester.tap(find.text('Continue to toss setup'));
+        await tester.pumpAndSettle();
+      }
+
+      await enterMatch();
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard & start new'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNWidgets(2));
+      expect(
+        tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
+        '',
+      );
+      await enterMatch();
+      await tester.ensureVisible(find.text('Start Set 1'));
+      await tester.tap(find.text('Start Set 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('point-Eagles')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Leave'));
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('1'), findsOneWidget);
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard & start new'));
+      await tester.pumpAndSettle();
+      expect(find.text('Live match'), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
+        '',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('toss setup can browse, return, save and resume choices', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const VolleyballScorecardApp());
+    await tester.enterText(find.byType(TextField).at(0), 'Eagles');
+    await tester.enterText(find.byType(TextField).at(1), 'Falcons');
+    await tester.ensureVisible(find.text('Continue to toss setup'));
+    await tester.tap(find.text('Continue to toss setup'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Falcons').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rankings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leave toss setup?'), findsOneWidget);
+    await tester.tap(find.text('Browse & keep setup'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Toss setup'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TossSetupScreen), findsOneWidget);
+    expect(
+      find.textContaining('Falcons chose serve or receive.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Matches'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save setup & leave'));
+    await tester.pumpAndSettle();
+    expect(find.text('Past Matches'), findsOneWidget);
+    expect(find.text('Resume'), findsOneWidget);
+    await tester.tap(find.text('Resume'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Falcons chose serve or receive.'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Start Set 1'));
+    await tester.tap(find.text('Start Set 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Toss winner: Falcons'), findsOneWidget);
+    expect(find.text('Live match'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('save draft, browse, reopen app and resume preserved scoring', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const VolleyballScorecardApp());
+    await tester.enterText(find.byType(TextField).at(0), 'Eagles');
+    await tester.enterText(find.byType(TextField).at(1), 'Falcons');
+    await tester.ensureVisible(find.text('Continue to toss setup'));
+    await tester.tap(find.text('Continue to toss setup'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start Set 1'));
+    await tester.tap(find.text('Start Set 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('point-Eagles')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('timeout-Eagles')));
+    await tester.tap(find.byKey(const ValueKey('timeout-Eagles')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Record time-out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rankings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save draft & leave'));
+    await tester.pumpAndSettle();
+    expect(find.text('Resume'), findsOneWidget);
+    final draft = await MatchDraftRepository().load();
+    expect(draft!['a'], 1);
+    expect(draft['aTimeouts'], ['1–0']);
+    // Dispose all routes, keeping only the simulated device storage.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const VolleyballScorecardApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Match draft saved'), findsOneWidget);
+    await tester.tap(find.text('Resume'));
+    await tester.pumpAndSettle();
+    expect(find.text('Live match'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Time-out 1/2'), findsOneWidget);
+    await tester.ensureVisible(find.text('Undo last point'));
+    await tester.tap(find.text('Undo last point'));
+    await tester.pumpAndSettle();
+    expect(find.text('0'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'keep match live across tabs and return with score banner or plus',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const VolleyballScorecardApp());
+      await tester.enterText(find.byType(TextField).at(0), 'Eagles');
+      await tester.enterText(find.byType(TextField).at(1), 'Falcons');
+      await tester.ensureVisible(find.text('Continue to toss setup'));
+      await tester.tap(find.text('Continue to toss setup'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Start Set 1'));
+      await tester.tap(find.text('Start Set 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('point-Eagles')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rankings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keep match live'), findsOneWidget);
+      await tester.tap(find.text('Keep scoring'));
+      await tester.pumpAndSettle();
+      expect(find.text('Live match'), findsOneWidget);
+      await tester.tap(find.text('Rankings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep match live'));
+      await tester.pumpAndSettle();
+      expect(find.text('Eagles 1 — 0 Falcons'), findsOneWidget);
+      await tester.tap(find.text('Matches'));
+      await tester.pumpAndSettle();
+      expect(find.text('Past Matches'), findsOneWidget);
+      await tester.tap(find.text('Eagles 1 — 0 Falcons'));
+      await tester.pumpAndSettle();
+      expect(find.text('Live match'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      await tester.tap(find.text('Rankings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep match live'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Live Match'));
+      await tester.pumpAndSettle();
+      expect(find.text('Live match'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      await tester.tap(find.text('Rankings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard match'), findsNothing);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Stop match'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Rain stopped play');
+      await tester.tap(find.text('Stop & save match'));
+      await tester.pumpAndSettle();
+      expect(find.text('Eagles 1 — 0 Falcons'), findsNothing);
+      expect(find.text('Match stopped'), findsOneWidget);
+      expect(find.text('Reason: Rain stopped play'), findsOneWidget);
+      expect(find.text('New Match'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('team suggestions match letters and fill selected names', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await TeamRepository().ensureTeams(['Eagles', 'East Stars', 'Falcons']);
+    await tester.pumpWidget(const VolleyballScorecardApp());
+    await tester.enterText(find.byType(TextField).at(0), 'EA');
+    await tester.pumpAndSettle();
+    expect(find.text('Eagles'), findsOneWidget);
+    expect(find.text('East Stars'), findsOneWidget);
+    expect(find.text('Falcons'), findsNothing);
+    await tester.tap(find.text('Eagles'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
+      'Eagles',
+    );
+    await tester.enterText(find.byType(TextField).at(1), 'ea');
+    await tester.pumpAndSettle();
+    expect(find.text('East Stars'), findsOneWidget);
+    // The selected first team is excluded from the second team's suggestions.
+    expect(find.text('Eagles'), findsOneWidget);
+    await tester.tap(find.text('East Stars'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
+      'East Stars',
+    );
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'phone navigation opens toss and live match without layout errors',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const VolleyballScorecardApp());
+      await tester.enterText(find.byType(TextField).at(0), 'Eagles');
+      await tester.enterText(find.byType(TextField).at(1), 'Falcons');
+      await tester.ensureVisible(find.text('Continue to toss setup'));
+      await tester.tap(find.text('Continue to toss setup'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('VolleyFlow'), findsOneWidget);
+      await tester.ensureVisible(find.text('Start Set 1'));
+      await tester.tap(find.text('Start Set 1'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Live match'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit toss details'), findsOneWidget);
+      expect(find.text('Discard match'), findsNothing);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Live match'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('shows the New Match setup screen', (WidgetTester tester) async {
+    await tester.pumpWidget(const VolleyballScorecardApp());
+
+    expect(find.text('New Match'), findsWidgets);
+    expect(find.text('Team A'), findsOneWidget);
+    expect(find.text('Continue to toss setup'), findsOneWidget);
+  });
+
+  testWidgets('opens toss setup after entering both teams', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 900));
+    await tester.pumpWidget(const VolleyballScorecardApp());
+
+    await tester.enterText(find.byType(TextField).at(0), 'Eagles');
+    await tester.enterText(find.byType(TextField).at(1), 'Falcons');
+    await tester.tap(find.text('Continue to toss setup'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Toss setup'), findsWidgets);
+    expect(
+      (await TeamRepository().getAll()).map((t) => t.name),
+      containsAll(['Eagles', 'Falcons']),
+    );
+    expect(find.text('Start Set 1'), findsOneWidget);
+    await tester.binding.setSurfaceSize(null);
+  });
+}
