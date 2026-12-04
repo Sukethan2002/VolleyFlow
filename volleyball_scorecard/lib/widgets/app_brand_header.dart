@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
@@ -176,80 +174,22 @@ class VolleyballMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(size: Size.square(size), painter: _VolleyballPainter());
-  }
-}
-
-class _VolleyballPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 3;
-
-    canvas.drawCircle(
-      center,
-      radius + 2,
-      Paint()
-        ..color = const Color(0xFF46C9FF).withValues(alpha: 0.48)
-        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 12),
-    );
-
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          Offset(size.width * 0.35, size.height * 0.28),
-          size.width,
-          const [Color(0xFFFFF189), Color(0xFFF1C62D)],
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.23),
+      child: Image.asset(
+        'assets/branding/volleyflow-logo.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        semanticLabel: 'VolleyFlow volleyball scorecard logo',
+        errorBuilder: (context, error, stackTrace) => SizedBox.square(
+          dimension: size,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(color: Color(0xFF07142E)),
+            child: Icon(Icons.sports_volleyball, color: Color(0xFFFFD541)),
+          ),
         ),
-    );
-
-    final ribbon = Paint()
-      ..color = const Color(0xFF1761B9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = radius * 0.26
-      ..strokeCap = StrokeCap.round;
-
-    final firstRibbon = Path()
-      ..moveTo(size.width * 0.1, size.height * 0.2)
-      ..cubicTo(
-        size.width * 0.45,
-        size.height * 0.1,
-        size.width * 0.77,
-        size.height * 0.39,
-        size.width * 0.78,
-        size.height * 0.9,
-      );
-    canvas.drawPath(firstRibbon, ribbon);
-
-    final secondRibbon = Path()
-      ..moveTo(size.width * 0.18, size.height * 0.92)
-      ..cubicTo(
-        size.width * 0.05,
-        size.height * 0.56,
-        size.width * 0.32,
-        size.height * 0.32,
-        size.width * 0.78,
-        size.height * 0.24,
-      );
-    canvas.drawPath(secondRibbon, ribbon);
-
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = const Color(0xFF0D4B99)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.31, size.height * 0.25),
-      radius * 0.12,
-      Paint()..color = Colors.white.withValues(alpha: 0.72),
+      ),
     );
   }
-
-  @override
-  bool shouldRepaint(covariant _VolleyballPainter oldDelegate) => false;
 }

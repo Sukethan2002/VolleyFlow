@@ -1,14 +1,15 @@
 # Installing VolleyFlow
 
-Settings → Install app provides the Android APK download and iPhone instructions.
-Both appear directly on the Settings page. Tapping Android starts the download
-and displays installation steps inline. Tapping iPhone expands extra Safari help.
+The header's Install button beside Settings provides the Android APK download
+and iPhone instructions. Tapping Android starts the download and displays
+installation steps. Tapping iPhone expands extra Safari help. Settings contains
+Backup & Restore, an offline How to use guide, and the developer contact above
+the copyright footer. Tap the email to open a mail app or long-press to copy it.
 
 On the website, a download icon beside Settings opens these same options in a
 scrollable frosted menu. It is hidden in native builds and standalone installed
 web apps. The browser also hides it after an Android download is requested,
-remembered locally as `android_apk_download_requested_v1`. Settings continues to
-offer downloads for retrying. Starting a download is not proof that the file was
+remembered locally as `android_apk_download_requested_v1`. Starting a download is not proof that the file was
 saved or the APK installed; browsers do not expose that confirmation. An
 `appinstalled` event hides the shortcut immediately where supported.
 
@@ -40,7 +41,7 @@ keystores or passwords. Android SDK licenses may need to be reviewed using
 
 ## Android
 
-Open the hosted website → Settings → Install app → Download Android APK.
+Open the hosted website → Install (beside Settings) → Download Android APK.
 Open the downloaded file and follow Android's installation prompts. Android may
 ask for permission to install apps from the browser used for this download.
 

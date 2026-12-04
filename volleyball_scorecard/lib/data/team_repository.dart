@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/team.dart';
 import 'match_repository.dart';
@@ -108,10 +109,11 @@ class TeamRepository {
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
-  Future<void> saveAll(List<Team> teams) {
-    return _preferences.setStringList(
-      _storageKey,
-      teams.map((team) => jsonEncode(team.toJson())).toList(),
-    );
+  Future<void> saveAll(List<Team> teams) async {
+    final encoded = teams.map((team) => jsonEncode(team.toJson())).toList();
+    await _preferences.setStringList(_storageKey, encoded);
+    if (!listEquals(await _preferences.getStringList(_storageKey), encoded)) {
+      throw StateError('Team storage verification failed.');
+    }
   }
 }

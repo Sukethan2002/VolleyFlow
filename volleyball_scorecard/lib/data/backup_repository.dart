@@ -80,7 +80,11 @@ class BackupData {
             m.sets.map((s) => s.setNumber).toSet().length != m.sets.length) {
           throw const FormatException('Invalid match rules or teams.');
         }
-        for (final set in m.sets) {
+        for (var i = 0; i < m.sets.length; i++) {
+          final set = m.sets[i];
+          if (set.setNumber != i + 1) {
+            throw const FormatException('Invalid set order.');
+          }
           _set(set, m.teamA, m.teamB);
           if ((set.teamAScore - set.teamBScore).abs() < 2 ||
               (set.teamAScore > set.teamBScore
@@ -141,7 +145,7 @@ class BackupData {
 
   static void _unique(Iterable<String> values) {
     final list = values.toList();
-    if (list.any((v) => v.trim().isEmpty) ||
+    if (list.any((v) => v.trim().isEmpty || v.length > 200) ||
         list.toSet().length != list.length) {
       throw const FormatException(
         'Backup contains missing or duplicate identifiers.',
@@ -156,9 +160,19 @@ class BackupData {
         s.teamBScore < 0 ||
         ![10, 15, 20, 25].contains(s.targetPoints) ||
         ![a, b].contains(s.firstServer) ||
-        s.teamATimeouts.length > 2 ||
-        s.teamBTimeouts.length > 2) {
+        (s.courtSwitchPoint != null &&
+            (s.courtSwitchPoint! < 1 ||
+                s.courtSwitchPoint! > s.targetPoints))) {
       throw const FormatException('Invalid set score or time-out count.');
+    }
+    _timeouts(s.teamATimeouts);
+    _timeouts(s.teamBTimeouts);
+  }
+
+  static void _timeouts(List<String> values) {
+    if (values.length > 2 ||
+        values.any((v) => v.trim().isEmpty || v.length > 64)) {
+      throw const FormatException('Invalid time-out records.');
     }
   }
 
@@ -166,10 +180,13 @@ class BackupData {
     _name(d['teamA'] as String);
     _name(d['teamB'] as String);
     if (d['version'] != 1 ||
-        (d['id'] as String).isEmpty ||
+        (d['id'] as String).trim().isEmpty ||
+        (d['id'] as String).length > 200 ||
+        (d['stage'] != null && !['toss', 'live'].contains(d['stage'])) ||
         ![3, 5].contains(d['bestOf']) ||
         ![10, 15, 20, 25].contains(d['pointsPerSet']) ||
-        d['teamA'] == d['teamB']) {
+        TeamRepository.normalize(d['teamA'] as String) ==
+            TeamRepository.normalize(d['teamB'] as String)) {
       throw const FormatException('Invalid draft rules.');
     }
     for (final key in ['a', 'b', 'aSets', 'bSets']) {
@@ -190,13 +207,14 @@ class BackupData {
         throw const FormatException('Invalid draft server.');
       }
     }
-    if (d['tossChoice'] is! String ||
+    if (!['Serve', 'Receive', 'Court side'].contains(d['tossChoice']) ||
         (d['decidingTarget'] != null &&
             ![10, 15, 20, 25].contains(d['decidingTarget']))) {
       throw const FormatException('Invalid draft target.');
     }
-    if (d['tossWinner'] != null &&
-        ![d['teamA'], d['teamB']].contains(d['tossWinner'])) {
+    if ((d['stage'] == 'toss' && d['tossWinner'] == null) ||
+        (d['tossWinner'] != null &&
+            ![d['teamA'], d['teamB']].contains(d['tossWinner']))) {
       throw const FormatException('Invalid draft toss winner.');
     }
     final events = List<String>.from(d['events'] as List);
@@ -206,22 +224,50 @@ class BackupData {
       throw const FormatException('Draft point history does not match scores.');
     }
     for (final key in ['aTimeouts', 'bTimeouts']) {
-      if (List<String>.from(d[key] as List).length > 2) {
-        throw const FormatException('Invalid draft time-outs.');
+      _timeouts(List<String>.from(d[key] as List));
+    }
+    final sets = (d['sets'] as List)
+        .map((s) => SetScore.fromJson(s as Map<String, dynamic>))
+        .toList();
+    if (sets.length != (d['set'] as int) - 1 ||
+        sets.length >= (d['bestOf'] as int)) {
+      throw const FormatException('Draft set progress is inconsistent.');
+    }
+    var aWon = 0, bWon = 0;
+    for (var i = 0; i < sets.length; i++) {
+      final set = sets[i];
+      _set(set, d['teamA'] as String, d['teamB'] as String);
+      if (set.setNumber != i + 1 ||
+          (set.teamAScore - set.teamBScore).abs() < 2 ||
+          (set.teamAScore > set.teamBScore ? set.teamAScore : set.teamBScore) <
+              set.targetPoints) {
+        throw const FormatException('Invalid completed set in draft.');
+      }
+      if (set.teamAScore > set.teamBScore) {
+        aWon++;
+      } else {
+        bWon++;
       }
     }
-    for (final s in d['sets'] as List) {
-      _set(
-        SetScore.fromJson(s as Map<String, dynamic>),
-        d['teamA'] as String,
-        d['teamB'] as String,
-      );
+    if (d['aSets'] != aWon ||
+        d['bSets'] != bWon ||
+        aWon >= (d['bestOf'] as int) ~/ 2 + 1 ||
+        bWon >= (d['bestOf'] as int) ~/ 2 + 1) {
+      throw const FormatException('Draft sets won do not match its results.');
+    }
+    if (d['stage'] == 'toss' &&
+        (d['set'] != 1 ||
+            d['a'] != 0 ||
+            d['b'] != 0 ||
+            (d['aTimeouts'] as List).isNotEmpty ||
+            (d['bTimeouts'] as List).isNotEmpty)) {
+      throw const FormatException('Opening toss cannot contain match scores.');
     }
     if (d['decidingToss'] != null) {
       final toss = d['decidingToss'] as Map<String, dynamic>;
       if (![d['teamA'], d['teamB']].contains(toss['winner']) ||
           ![d['teamA'], d['teamB']].contains(toss['server']) ||
-          toss['choice'] is! String ||
+          !['Serve', 'Receive', 'Court side'].contains(toss['choice']) ||
           toss['left'] is! bool) {
         throw const FormatException('Invalid draft toss.');
       }

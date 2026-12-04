@@ -32,7 +32,9 @@ class MatchRepository {
           .map((item) => jsonEncode(item.toJson())),
     ]);
     final saved = await getAll();
-    if (!saved.any((item) => item.id == match.id)) {
+    if (!saved.any(
+      (item) => jsonEncode(item.toJson()) == jsonEncode(match.toJson()),
+    )) {
       throw StateError('Match storage verification failed');
     }
     changes.value++;
@@ -42,10 +44,11 @@ class MatchRepository {
     List<VolleyballMatch> matches, {
     bool notify = true,
   }) async {
-    await _preferences.setStringList(
-      _storageKey,
-      matches.map((match) => jsonEncode(match.toJson())).toList(),
-    );
+    final encoded = matches.map((match) => jsonEncode(match.toJson())).toList();
+    await _preferences.setStringList(_storageKey, encoded);
+    if (!listEquals(await _preferences.getStringList(_storageKey), encoded)) {
+      throw StateError('Match storage verification failed.');
+    }
     if (notify) changes.value++;
   }
 }

@@ -84,15 +84,35 @@ class Tournament {
         'Tournament match dates must be between 2000 and 2100.',
       );
     }
-    if (id.isEmpty ||
+    if (id.trim().isEmpty ||
+        id.length > 200 ||
         name.trim().isEmpty ||
         name.length > 100 ||
         venue.length > 150 ||
         slots.length < 2 ||
         slots.length > 64 ||
         slots.map((s) => s.id).toSet().length != slots.length ||
-        slots.any((s) => s.id.isEmpty)) {
+        slots.any((s) => s.id.trim().isEmpty || s.id.length > 200)) {
       throw const FormatException('Invalid tournament. Use 2–64 teams.');
+    }
+    var bracketSize = 2;
+    while (bracketSize < slots.length) {
+      bracketSize *= 2;
+    }
+    final fixtureIds = <String>{};
+    for (
+      var round = 1, count = bracketSize ~/ 2;
+      count >= 1;
+      round++, count ~/= 2
+    ) {
+      for (var match = 1; match <= count; match++) {
+        fixtureIds.add('r${round}m$match');
+      }
+    }
+    if (dates.keys.any((id) => !fixtureIds.contains(id))) {
+      throw const FormatException(
+        'Tournament contains dates for unknown matches.',
+      );
     }
     final names = <String>{};
     for (final s in slots) {

@@ -62,7 +62,7 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('toss setup can browse, return, save and resume choices', (
+  testWidgets('toss exit offers only keep setting up or discard', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -78,9 +78,9 @@ void main() {
     await tester.tap(find.text('Rankings'));
     await tester.pumpAndSettle();
     expect(find.text('Leave toss setup?'), findsOneWidget);
-    await tester.tap(find.text('Browse & keep setup'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Toss setup'));
+    expect(find.text('Browse & keep setup'), findsNothing);
+    expect(find.text('Save setup & leave'), findsNothing);
+    await tester.tap(find.text('Keep setting up'));
     await tester.pumpAndSettle();
     expect(find.byType(TossSetupScreen), findsOneWidget);
     expect(
@@ -89,21 +89,11 @@ void main() {
     );
     await tester.tap(find.text('Matches'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save setup & leave'));
+    await tester.tap(find.text('Discard setup'));
     await tester.pumpAndSettle();
     expect(find.text('Past Matches'), findsOneWidget);
-    expect(find.text('Resume'), findsOneWidget);
-    await tester.tap(find.text('Resume'));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Falcons chose serve or receive.'),
-      findsOneWidget,
-    );
-    await tester.ensureVisible(find.text('Start Set 1'));
-    await tester.tap(find.text('Start Set 1'));
-    await tester.pumpAndSettle();
-    expect(find.text('Toss winner: Falcons'), findsOneWidget);
-    expect(find.text('Live match'), findsOneWidget);
+    expect(find.text('Resume'), findsNothing);
+    expect(await MatchDraftRepository().load(), isNull);
     expect(tester.takeException(), isNull);
   });
   testWidgets('save draft, browse, reopen app and resume preserved scoring', (

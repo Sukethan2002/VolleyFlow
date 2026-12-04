@@ -1,7 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/foundation.dart';
 import '../data/backup_repository.dart';
 import '../logic/live_match_session.dart';
 import '../widgets/app_brand_header.dart';
@@ -10,7 +9,8 @@ import '../widgets/gradient_background.dart';
 import '../widgets/liquid_glass_panel.dart';
 import '../theme/app_theme.dart';
 import '../widgets/match_summary_widgets.dart';
-import '../widgets/install_app_section.dart';
+import '../widgets/developer_contact.dart';
+import 'how_to_use_screen.dart';
 
 class BackupRestoreScreen extends StatefulWidget {
   final Future<Uint8List?> Function()? readBackupFile;
@@ -358,73 +358,141 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 700),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Settings',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
+              child: LayoutBuilder(
+                builder: (context, viewport) => SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: viewport.maxHeight > 40
+                          ? viewport.maxHeight - 40
+                          : 0,
                     ),
-                    const SizedBox(height: 16),
-                    if (kIsWeb) ...[
-                      const InstallAppSection(),
-                      const SizedBox(height: 24),
-                    ],
-                    const Text(
-                      'Backup & Restore',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _BackupAction(
-                      icon: Icons.file_download_rounded,
-                      title: 'Download data',
-                      description:
-                          'Save teams, matches, tournaments and your draft.',
-                      onTap: _busy ? null : _export,
-                    ),
-                    const SizedBox(height: 14),
-                    _BackupAction(
-                      icon: Icons.file_upload_rounded,
-                      title: 'Upload data',
-                      description:
-                          'Upload a backup. Merge with your data or replace it.',
-                      onTap: _busy ? null : _restore,
-                    ),
-                    if (LiveMatchSession.score.value != null ||
-                        LiveMatchSession.tossOpen.value)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 14),
-                        child: Text(
-                          'Save your current match as a draft first to include it.',
-                          style: TextStyle(color: AppTheme.textSecondary),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Settings',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Backup & Restore',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _BackupAction(
+                              icon: Icons.file_download_rounded,
+                              title: 'Download data',
+                              description:
+                                  'Before uninstalling, download a backup to keep your matches and tournaments. After reinstalling, use Upload data to restore them.',
+                              onTap: _busy ? null : _export,
+                            ),
+                            const SizedBox(height: 14),
+                            _BackupAction(
+                              icon: Icons.file_upload_rounded,
+                              title: 'Upload data',
+                              description:
+                                  'Upload a backup. Merge with your data or replace it.',
+                              onTap: _busy ? null : _restore,
+                            ),
+                            if (LiveMatchSession.score.value != null ||
+                                LiveMatchSession.tossOpen.value)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 14),
+                                child: Text(
+                                  'Save your current match as a draft first to include it.',
+                                  style: TextStyle(
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            if (_busy)
+                              const Padding(
+                                padding: EdgeInsets.all(16),
+                                child: Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              ),
+                            if (_message != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 16),
+                                child: Text(
+                                  _message!,
+                                  style: TextStyle(
+                                    color: _failed
+                                        ? const Color(0xFFFFA8AC)
+                                        : AppTheme.secondary,
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(height: 24),
+                            _BackupAction(
+                              icon: Icons.menu_book_outlined,
+                              title: 'How to use',
+                              description:
+                                  'A quick guide to matches, tournaments and backups.',
+                              onTap: _busy
+                                  ? null
+                                  : () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const HowToUseScreen(),
+                                      ),
+                                    ),
+                            ),
+                          ],
                         ),
-                      ),
-                    if (_busy)
-                      const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    if (_message != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: Text(
-                          _message!,
-                          style: TextStyle(
-                            color: _failed
-                                ? const Color(0xFFFFA8AC)
-                                : AppTheme.secondary,
+                        const Padding(
+                          padding: EdgeInsets.only(top: 32, bottom: 8),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: Column(
+                              children: [
+                                DeveloperContact(),
+                                SizedBox(height: 20),
+                                Divider(
+                                  color: Color(0x26FFFFFF),
+                                  indent: 48,
+                                  endIndent: 48,
+                                  height: 1,
+                                ),
+                                SizedBox(height: 16),
+                                Text(
+                                  '© 2026 VolleyFlow. All rights reserved.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppTheme.textSecondary,
+                                    fontSize: 12,
+                                    height: 1.5,
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  'Developed by Anthonipillai Sukethan',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppTheme.textSecondary,
+                                    fontSize: 12,
+                                    fontStyle: FontStyle.italic,
+                                    height: 1.5,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

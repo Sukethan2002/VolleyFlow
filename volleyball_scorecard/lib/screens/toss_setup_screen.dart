@@ -164,21 +164,6 @@ class _TossSetupScreenState extends State<TossSetupScreen> {
               Icons.casino_outlined,
               'stay',
             ),
-            if (!widget.decidingSet && !widget.editing)
-              _setupOption(
-                dialogContext,
-                'Save setup & leave',
-                'Keep these choices on this device and resume later.',
-                Icons.save_outlined,
-                'save',
-              ),
-            _setupOption(
-              dialogContext,
-              'Browse & keep setup',
-              'View other tabs and return using the center button.',
-              Icons.open_in_new,
-              'browse',
-            ),
             _setupOption(
               dialogContext,
               widget.decidingSet || widget.editing
@@ -198,20 +183,9 @@ class _TossSetupScreenState extends State<TossSetupScreen> {
       ),
     );
     if (!mounted) return;
-    if (action == 'browse') {
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => AppShell(
-            key: AppShell.browserKey,
-            initialIndex: index == 2 ? 0 : index,
-            liveBrowser: true,
-          ),
-        ),
-      );
-    } else if (action == 'save' || action == 'exit') {
+    if (action == 'exit') {
       try {
-        if (action == 'save') await MatchDraftRepository().save(_draft());
-        if (action == 'exit' && widget.savedDraft != null) {
+        if (widget.savedDraft != null) {
           await MatchDraftRepository().clear();
         }
         if (!mounted) return;
@@ -229,7 +203,7 @@ class _TossSetupScreenState extends State<TossSetupScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'Could not save setup. Your choices are still here.',
+                'Could not leave setup. Your choices are still here.',
               ),
             ),
           );

@@ -330,9 +330,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Discard setup'), findsNothing);
     expect(find.text('Return to live match'), findsOneWidget);
-    await tester.tap(find.text('Browse & keep setup'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Toss setup'));
+    expect(find.text('Browse & keep setup'), findsNothing);
+    expect(find.text('Save setup & leave'), findsNothing);
+    await tester.tap(find.text('Keep setting up'));
     await tester.pumpAndSettle();
     expect(find.text('Deciding-set toss'), findsOneWidget);
     await tester.ensureVisible(find.text('Start deciding set'));
