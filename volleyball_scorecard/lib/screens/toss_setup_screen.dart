@@ -5,6 +5,7 @@ import '../widgets/app_brand_header.dart';
 import '../widgets/gradient_background.dart';
 import '../widgets/liquid_glass_panel.dart';
 import 'live_match_screen.dart';
+import 'new_match_screen.dart';
 import '../app/app_shell.dart';
 import '../logic/live_match_session.dart';
 import '../data/match_draft_repository.dart';
@@ -143,6 +144,38 @@ class _TossSetupScreenState extends State<TossSetupScreen> {
   Future<void> _leave(int index, {bool back = false}) async {
     if (_leaving || (index == 2 && !back)) return;
     _leaving = true;
+    if (back && !widget.editing && !widget.decidingSet) {
+      try {
+        if (widget.savedDraft != null) {
+          await MatchDraftRepository().clear();
+        }
+        if (!mounted) return;
+        setState(() => _allowExit = true);
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted) return;
+        _clearToss();
+        AppShell.editNewMatch(
+          context,
+          NewMatchSetup(
+            teamA: widget.teamA,
+            teamB: widget.teamB,
+            bestOf: widget.bestOf,
+            pointsPerSet: widget.pointsPerSet,
+          ),
+        );
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not go back. Your choices are still here.'),
+            ),
+          );
+        }
+      } finally {
+        _leaving = false;
+      }
+      return;
+    }
     if (widget.editing && back) {
       setState(() => _allowExit = true);
       await WidgetsBinding.instance.endOfFrame;
@@ -164,6 +197,14 @@ class _TossSetupScreenState extends State<TossSetupScreen> {
               Icons.casino_outlined,
               'stay',
             ),
+            if (!widget.decidingSet && !widget.editing)
+              _setupOption(
+                dialogContext,
+                'Save setup & leave',
+                'Save your choices on this device and resume from the center button.',
+                Icons.save_outlined,
+                'save',
+              ),
             _setupOption(
               dialogContext,
               widget.decidingSet || widget.editing
@@ -183,9 +224,11 @@ class _TossSetupScreenState extends State<TossSetupScreen> {
       ),
     );
     if (!mounted) return;
-    if (action == 'exit') {
+    if (action == 'exit' || action == 'save') {
       try {
-        if (widget.savedDraft != null) {
+        if (action == 'save') {
+          await MatchDraftRepository().save(_draft());
+        } else if (widget.savedDraft != null) {
           await MatchDraftRepository().clear();
         }
         if (!mounted) return;

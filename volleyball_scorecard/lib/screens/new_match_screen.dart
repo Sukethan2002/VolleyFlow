@@ -6,8 +6,21 @@ import '../widgets/frosted_popup_surface.dart';
 import 'toss_setup_screen.dart';
 import '../data/team_repository.dart';
 
+class NewMatchSetup {
+  final String teamA, teamB;
+  final int bestOf, pointsPerSet;
+
+  const NewMatchSetup({
+    required this.teamA,
+    required this.teamB,
+    required this.bestOf,
+    required this.pointsPerSet,
+  });
+}
+
 class NewMatchScreen extends StatefulWidget {
-  const NewMatchScreen({super.key});
+  final NewMatchSetup? initialSetup;
+  const NewMatchScreen({super.key, this.initialSetup});
 
   @override
   State<NewMatchScreen> createState() => _NewMatchScreenState();
@@ -19,6 +32,18 @@ class _NewMatchScreenState extends State<NewMatchScreen> {
   int _bestOf = 3;
   int _pointsPerSet = 25;
   bool _savingTeams = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final setup = widget.initialSetup;
+    if (setup != null) {
+      _teamAController.text = setup.teamA;
+      _teamBController.text = setup.teamB;
+      _bestOf = setup.bestOf;
+      _pointsPerSet = setup.pointsPerSet;
+    }
+  }
 
   @override
   void dispose() {

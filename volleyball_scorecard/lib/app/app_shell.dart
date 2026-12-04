@@ -18,6 +18,15 @@ import '../screens/tournament/tournaments_screen.dart';
 class AppShell extends StatefulWidget {
   static final navigationKey = GlobalKey<_AppShellState>();
   static final browserKey = GlobalKey<_AppShellState>();
+  static void resetNewMatchSetup() {
+    navigationKey.currentState?._startNew();
+  }
+
+  static void editNewMatch(BuildContext context, NewMatchSetup setup) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    navigationKey.currentState?._editNewMatch(setup);
+  }
+
   static void startNewMatch(BuildContext context) {
     LiveMatchSession.browserRoute = null;
     Navigator.of(context).popUntil((route) => route.isFirst);
@@ -78,9 +87,19 @@ class RouteGlassFooter extends StatelessWidget {
 class _AppShellState extends State<AppShell> {
   int _selectedIndex = 2;
   int _newMatchVersion = 0;
+  NewMatchSetup? _newMatchSetup;
+  void _editNewMatch(NewMatchSetup setup) {
+    setState(() {
+      _selectedIndex = 2;
+      _newMatchSetup = setup;
+      _newMatchVersion++;
+    });
+  }
+
   void _startNew() {
     setState(() {
       _selectedIndex = 2;
+      _newMatchSetup = null;
       _newMatchVersion++;
     });
   }
@@ -207,7 +226,10 @@ class _AppShellState extends State<AppShell> {
                 ),
               ),
             )
-          : NewMatchScreen(key: ValueKey(_newMatchVersion)),
+          : NewMatchScreen(
+              key: ValueKey(_newMatchVersion),
+              initialSetup: _newMatchSetup,
+            ),
       const RankingsScreen(),
       const TournamentsScreen(),
     ];

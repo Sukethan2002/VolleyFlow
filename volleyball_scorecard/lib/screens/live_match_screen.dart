@@ -779,6 +779,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
         }
       }
       if (!mounted) return;
+      AppShell.resetNewMatchSetup();
       LiveMatchSession.score.value = null;
       _clearSession();
       Navigator.of(context).pushReplacement(
