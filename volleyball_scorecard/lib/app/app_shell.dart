@@ -281,6 +281,12 @@ class GlassFooterNavigation extends StatelessWidget {
     final toss = LiveMatchSession.tossOpen.value;
     final live = LiveMatchSession.score.value != null;
     final draft = !live && MatchDraftRepository.available.value;
+    final extraLabelHeight =
+        (MediaQuery.textScalerOf(context).scale(11) - 11).clamp(
+          0.0,
+          double.infinity,
+        ) *
+        1.5;
     return SafeArea(
       top: false,
       child: Padding(
@@ -290,7 +296,7 @@ class GlassFooterNavigation extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: SizedBox(
-              height: 96,
+              height: 104 + extraLabelHeight,
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.topCenter,
@@ -342,7 +348,7 @@ class GlassFooterNavigation extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    top: 2,
+                    top: 10,
                     child: Semantics(
                       button: true,
                       label: toss
