@@ -78,14 +78,14 @@
     <div class="startup-dots" aria-hidden="true"><i></i><i></i><i></i></div>
   </div>
   <script>
-    window.volleyFlowFinishStartup = () => {
+    window.volleyFlowFinishStartup = () => new Promise((resolve) => {
       const loading = document.getElementById('startup-status');
-      if (!loading) return;
+      if (!loading) { resolve(); return; }
       requestAnimationFrame(() => requestAnimationFrame(() => {
         loading.classList.add('startup-finished');
-        setTimeout(() => loading.remove(), 250);
+        setTimeout(() => { loading.remove(); resolve(); }, 250);
       }));
-    };
+    });
   </script>
   <script src="install.js"></script>
   <script src="offline.js"></script>

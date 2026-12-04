@@ -12,7 +12,8 @@ async function store(cache, path) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
-      const response = await fetch(url, { cache: 'reload', signal: controller.signal });
+      // Revalidate cached responses instead of redownloading startup files.
+      const response = await fetch(url, { cache: 'no-cache', signal: controller.signal });
       if (!response.ok || (path !== 'index.html' &&
           /text\/html/i.test(response.headers.get('content-type') || ''))) {
         throw new Error(`Offline file unavailable: ${path} (${response.status})`);

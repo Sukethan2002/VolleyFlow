@@ -10,7 +10,9 @@ _flutter.loader.load({
     try {
       const appRunner = await engineInitializer.initializeEngine();
       await appRunner.runApp();
-      window.volleyFlowFinishStartup?.();
+      await window.volleyFlowFinishStartup?.();
+      // Give the first page network priority before preparing offline files.
+      window.dispatchEvent(new Event('volleyflow-app-ready'));
     } catch (error) {
       window.volleyFlowStartupFailed?.(error);
     }

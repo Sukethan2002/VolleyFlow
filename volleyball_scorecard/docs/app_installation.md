@@ -64,6 +64,10 @@ an incomplete download retains the previous working version. Updating caches
 does not remove matches, teams or drafts from localStorage/IndexedDB.
 
 Settings shows Preparing offline access, Ready offline, or a retry action.
+Offline registration begins after the first page is rendered and its loading
+overlay has closed. The app remains usable while the background cache fills;
+Ready offline is not required for online scoring. Startup files use revalidation
+when cached so offline preparation can reuse downloads already made by Flutter.
 Keep the first load online until Ready offline appears, including the first
 launch from the iPhone Home Screen icon. A bookmark alone does not download all
 files. Browser storage may be cleared or evicted, so exported backups remain
