@@ -50,14 +50,43 @@ ask for permission to install apps from the browser used for this download.
 Open the hosted website in Safari → Share → Add to Home Screen. Keep
 **Open as Web App** enabled if that option appears, then tap Add. Launch the new
 Home Screen app while online once so it can finish loading and caching its files.
+In Settings, wait for **Ready offline** before disconnecting. If the action is
+missing in Safari's Share menu, scroll down to Edit Actions to add it.
 
 ## Offline use and data
 
-The build script bundles the web renderer locally and enables Flutter 3.38's
-offline service worker. After activation, the website requests caching of the
-remaining app assets. Keep the first load online until these finish. Verify the
-hosted build in airplane mode before sharing it; development mode does not test
-the production offline cache.
+The build script bundles Roboto and the full CanvasKit renderer locally. It
+disables Flutter's generated worker, then runs `dart run
+tool/build_offline_worker.dart` to generate a versioned worker containing only
+public runtime files. Deployment metadata, APKs and unused renderer variants
+are excluded. The worker installs only after every required file is cached;
+an incomplete download retains the previous working version. Updating caches
+does not remove matches, teams or drafts from localStorage/IndexedDB.
+
+Settings shows Preparing offline access, Ready offline, or a retry action.
+Keep the first load online until Ready offline appears, including the first
+launch from the iPhone Home Screen icon. A bookmark alone does not download all
+files. Browser storage may be cleared or evicted, so exported backups remain
+important. Verify the hosted build in airplane mode before sharing it;
+development mode does not test the production offline cache.
+
+For reproducible browser checks, install Playwright as a development-only tool:
+
+```powershell
+npm.cmd install --prefix work/browser-check --no-save --package-lock=false playwright
+node work/browser-check/node_modules/playwright/cli.js install webkit
+node tool/test_offline.cjs
+```
+
+The tests use temporary device profiles and an ephemeral local server. They
+check cold browser restarts, offline refresh, saved match recovery, absence of
+external font requests, offline scoring/time-outs, saved toss and live-draft
+recovery, legacy-cache migration, failed download/retry and
+subfolder hosting. Chromium checks a full browser process restart; WebKit checks
+closing/reopening a page and refreshing offline. Windows Playwright WebKit's
+persistent-profile CacheStorage fails even on a minimal non-app page, so that
+engine uses a nonpersistent test context. Desktop WebKit tests do not replace
+testing app termination/reopening on a real iPhone.
 
 APK files are added after the offline manifest is generated so web visitors do
 not cache the Android installer unnecessarily.

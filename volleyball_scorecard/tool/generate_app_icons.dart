@@ -1,5 +1,6 @@
 // Run with flutter test --no-pub tool/generate_app_icons.dart.
 // Packages the user-approved artwork at each platform's icon sizes.
+// Optional lossless compression afterward: python tool/optimize_images.py.
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
@@ -69,7 +70,6 @@ void main() {
       await save('web/icons/Icon-maskable-$size.png', size, inset: 0.1);
     }
     await save('web/icons/apple-touch-icon.png', 180, inset: 0.04);
-    await save('web/favicon.png', 32);
     await save('web/favicon-volleyflow-32.png', 32);
     await save('web/favicon-volleyflow-16.png', 16);
     source.dispose();

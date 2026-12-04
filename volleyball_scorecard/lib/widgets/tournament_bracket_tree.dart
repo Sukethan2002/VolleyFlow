@@ -44,7 +44,7 @@ class _TournamentBracketTreeState extends State<TournamentBracketTree> {
           children: [
             const Expanded(
               child: Text(
-                'Drag to follow rounds → · Pinch to zoom',
+                'Drag to follow rounds · Pinch to zoom',
                 style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
               ),
             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/keyboard_support.dart';
 import '../app/app_shell.dart';
 
 import '../data/match_repository.dart';
@@ -818,6 +819,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
               ),
               const SizedBox(height: 16),
               TextField(
+                scrollPadding: KeyboardSupport.scrollPadding,
                 autofocus: true,
                 maxLength: 300,
                 minLines: 2,
@@ -971,7 +973,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            _server == team ? '● SERVING' : 'RECEIVING',
+            _server == team ? '• SERVING' : 'RECEIVING',
             style: TextStyle(
               color: _server == team
                   ? AppTheme.primary
@@ -1041,22 +1043,29 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      LeaveMatchButton(
-                        onDiscard:
-                            _busy || _timeoutOpen || _pendingMatch != null
-                            ? null
-                            : _discardAndStartNew,
-                      ),
-                      Text(
-                        _pendingMatch?.isStopped == true
-                            ? 'Match stopped'
-                            : _pendingMatch != null
-                            ? 'Match complete'
-                            : 'Live match',
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _pendingMatch?.isStopped == true
+                                  ? 'Match stopped'
+                                  : _pendingMatch != null
+                                  ? 'Match complete'
+                                  : 'Live match',
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          LeaveMatchButton(
+                            onDiscard:
+                                _busy || _timeoutOpen || _pendingMatch != null
+                                ? null
+                                : _discardAndStartNew,
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       Text(

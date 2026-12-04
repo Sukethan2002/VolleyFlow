@@ -78,7 +78,7 @@ class HowToUseScreen extends StatelessWidget {
       title: 'Install and use offline',
       steps: [
         'On the website, tap Install near Settings. On Android, download the APK and open it to install.',
-        'On iPhone, open the website in Safari, then Share → Add to Home Screen. Keep Open as Web App on if shown.',
+        'On iPhone, open the website in Safari, tap Share, then Add to Home Screen. If missing, use Edit Actions. Keep Open as Web App on if shown. Open the new Home Screen app online and check Settings says Ready offline before disconnecting.',
         'Use the internet for the initial download and full loading. Scoring and saved records work on the device afterward.',
         'The website and Android app store data separately. Use backup download and upload to move records between them.',
       ],

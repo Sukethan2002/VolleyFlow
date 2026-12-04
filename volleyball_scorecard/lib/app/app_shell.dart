@@ -278,6 +278,9 @@ class GlassFooterNavigation extends StatelessWidget {
   }
 
   Widget _buildFooter(BuildContext context) {
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+      return const SizedBox.shrink();
+    }
     final toss = LiveMatchSession.tossOpen.value;
     final live = LiveMatchSession.score.value != null;
     final draft = !live && MatchDraftRepository.available.value;

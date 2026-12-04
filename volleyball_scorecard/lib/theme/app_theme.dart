@@ -7,6 +7,7 @@ class AppTheme {
   static const Color textSecondary = Color(0xFFB8C7E6);
 
   static final ThemeData lightTheme = ThemeData(
+    fontFamily: 'Roboto',
     useMaterial3: true,
     scaffoldBackgroundColor: Colors.transparent,
     colorScheme: ColorScheme.fromSeed(

@@ -137,7 +137,7 @@ class _InstallAppSectionState extends State<InstallAppSection> {
             ),
             const SizedBox(height: 6),
             const Text(
-              '1. Open this website in Safari.\n2. Tap Share → Add to Home Screen.\n3. Keep Open as Web App on, if shown, then tap Add.',
+              '1. Open this website in Safari.\n2. Tap Share, then Add to Home Screen. If missing, scroll down to Edit Actions to add it.\n3. Keep Open as Web App on, if shown, then tap Add.',
             ),
             TextButton.icon(
               onPressed: () => setState(() => _iphoneHelp = !_iphoneHelp),

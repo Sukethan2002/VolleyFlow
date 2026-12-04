@@ -11,8 +11,10 @@ try {
         Remove-Item -LiteralPath build/web/downloads/volleyflow.apk
     }
     # Bundle the renderer locally for use without a network connection.
-    flutter build web --release --pwa-strategy=offline-first --no-web-resources-cdn
+    flutter build web --release --pwa-strategy=none --no-web-resources-cdn
     if ($LASTEXITCODE -ne 0) { throw 'Web build failed.' }
+    dart run tool/build_offline_worker.dart
+    if ($LASTEXITCODE -ne 0) { throw 'Offline worker generation failed.' }
     # Add the APK after the offline manifest is generated. iPhone visitors do
     # not need to cache a large Android installer to use the web app offline.
     New-Item -ItemType Directory -Force -Path build/web/downloads | Out-Null

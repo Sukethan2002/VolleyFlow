@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../widgets/search_page_layout.dart';
+import '../widgets/keyboard_support.dart';
 
 import '../data/team_repository.dart';
 import '../models/team.dart';
@@ -172,130 +174,123 @@ class _TeamsScreenState extends State<TeamsScreen> {
           ? b.name.toLowerCase().compareTo(a.name.toLowerCase())
           : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
     );
-    return Padding(
+    return SearchPageLayout(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Teams',
-            style: TextStyle(
-              color: AppTheme.textPrimary,
-              fontSize: 30,
-              fontWeight: FontWeight.bold,
-            ),
+      header: [
+        const Text(
+          'Teams',
+          style: TextStyle(
+            color: AppTheme.textPrimary,
+            fontSize: 30,
+            fontWeight: FontWeight.bold,
           ),
-          const SizedBox(height: 6),
-          const Text(
-            'Add teams once and use them in matches and tournaments.',
-            style: TextStyle(color: AppTheme.textSecondary, fontSize: 15),
-          ),
-          const SizedBox(height: 22),
-          LiquidGlassPanel(
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _teamNameController,
-                    textCapitalization: TextCapitalization.words,
-                    onSubmitted: (_) => _addTeam(),
-                    style: const TextStyle(color: AppTheme.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: 'Enter team name',
-                      hintStyle: const TextStyle(color: AppTheme.textSecondary),
-                      border: InputBorder.none,
-                      prefixIcon: const Icon(
-                        Icons.groups_outlined,
-                        color: AppTheme.primary,
-                      ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Add teams once and use them in matches and tournaments.',
+          style: TextStyle(color: AppTheme.textSecondary, fontSize: 15),
+        ),
+        const SizedBox(height: 22),
+        LiquidGlassPanel(
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  scrollPadding: KeyboardSupport.scrollPadding,
+                  controller: _teamNameController,
+                  textCapitalization: TextCapitalization.words,
+                  onSubmitted: (_) => _addTeam(),
+                  style: const TextStyle(color: AppTheme.textPrimary),
+                  decoration: InputDecoration(
+                    hintText: 'Enter team name',
+                    hintStyle: const TextStyle(color: AppTheme.textSecondary),
+                    border: InputBorder.none,
+                    prefixIcon: const Icon(
+                      Icons.groups_outlined,
+                      color: AppTheme.primary,
                     ),
                   ),
                 ),
-                IconButton.filled(
-                  onPressed: _addTeam,
-                  icon: const Icon(Icons.add),
-                  tooltip: 'Add team',
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
-                    foregroundColor: const Color(0xFF041529),
-                  ),
+              ),
+              IconButton.filled(
+                onPressed: _addTeam,
+                icon: const Icon(Icons.add),
+                tooltip: 'Add team',
+                style: IconButton.styleFrom(
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: const Color(0xFF041529),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: 18),
-          SearchSortBar(
-            hint: 'Search teams',
-            selected: _sort,
-            options: const ['Name A–Z', 'Name Z–A', 'Newest added'],
-            filter: _filter,
-            filters: const ['All teams', 'With matches', 'No matches'],
-            onFilter: (value) => setState(() => _filter = value),
-            onSearch: (value) =>
-                setState(() => _query = value.toLowerCase().trim()),
-            onSort: (value) => setState(() => _sort = value),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                ? Center(child: Text(_error!))
-                : teams.isEmpty
-                ? const _EmptyTeams()
-                : ListView.separated(
-                    itemCount: teams.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final team = teams[index];
-                      return LiquidGlassPanel(
-                        borderRadius: 18,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        child: ListTile(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => PastMatchesScreen(
-                                standalone: true,
-                                teamName: team.name,
-                              ),
-                            ),
-                          ),
-                          contentPadding: EdgeInsets.zero,
-                          leading: const CircleAvatar(
-                            backgroundColor: Color(0x332AA7E8),
-                            foregroundColor: AppTheme.primary,
-                            child: Icon(Icons.shield_outlined),
-                          ),
-                          title: Text(
-                            team.name,
-                            style: const TextStyle(
-                              color: AppTheme.textPrimary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          subtitle: const Text(
-                            'View dated match history',
-                            style: TextStyle(color: AppTheme.textSecondary),
-                          ),
-                          trailing: IconButton(
-                            onPressed: _deleting
-                                ? null
-                                : () => _deleteTeam(team),
-                            icon: const Icon(Icons.delete_outline),
-                            tooltip: 'Delete team',
-                            color: AppTheme.textSecondary,
-                          ),
-                        ),
-                      );
-                    },
+        ),
+        const SizedBox(height: 18),
+        SearchSortBar(
+          hint: 'Search teams',
+          selected: _sort,
+          options: const ['Name A–Z', 'Name Z–A', 'Newest added'],
+          filter: _filter,
+          filters: const ['All teams', 'With matches', 'No matches'],
+          onFilter: (value) => setState(() => _filter = value),
+          onSearch: (value) =>
+              setState(() => _query = value.toLowerCase().trim()),
+          onSort: (value) => setState(() => _sort = value),
+        ),
+        const SizedBox(height: 12),
+      ],
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+          ? Center(child: Text(_error!))
+          : teams.isEmpty
+          ? const _EmptyTeams()
+          : ListView.separated(
+              itemCount: teams.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final team = teams[index];
+                return LiquidGlassPanel(
+                  borderRadius: 18,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
                   ),
-          ),
-        ],
-      ),
+                  child: ListTile(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => PastMatchesScreen(
+                          standalone: true,
+                          teamName: team.name,
+                        ),
+                      ),
+                    ),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0x332AA7E8),
+                      foregroundColor: AppTheme.primary,
+                      child: Icon(Icons.shield_outlined),
+                    ),
+                    title: Text(
+                      team.name,
+                      style: const TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'View dated match history',
+                      style: TextStyle(color: AppTheme.textSecondary),
+                    ),
+                    trailing: IconButton(
+                      onPressed: _deleting ? null : () => _deleteTeam(team),
+                      icon: const Icon(Icons.delete_outline),
+                      tooltip: 'Delete team',
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                );
+              },
+            ),
     );
   }
 }
@@ -306,28 +301,30 @@ class _EmptyTeams extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: LiquidGlassPanel(
-        child: const Padding(
-          padding: EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.groups_outlined, size: 52, color: AppTheme.primary),
-              SizedBox(height: 12),
-              Text(
-                'No teams yet',
-                style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 17,
+      child: SingleChildScrollView(
+        child: LiquidGlassPanel(
+          child: const Padding(
+            padding: EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.groups_outlined, size: 52, color: AppTheme.primary),
+                SizedBox(height: 12),
+                Text(
+                  'No teams yet',
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 17,
+                  ),
                 ),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'Add your first team above.',
-                style: TextStyle(color: AppTheme.textSecondary),
-              ),
-            ],
+                SizedBox(height: 6),
+                Text(
+                  'Add your first team above.',
+                  style: TextStyle(color: AppTheme.textSecondary),
+                ),
+              ],
+            ),
           ),
         ),
       ),

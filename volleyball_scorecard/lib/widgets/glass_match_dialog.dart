@@ -21,18 +21,23 @@ class GlassMatchDialog extends StatelessWidget {
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      insetAnimationDuration: Duration.zero,
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: MediaQuery.viewInsetsOf(context).bottom > 0 ? 12 : 24,
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 430),
         child: FrostedPopupSurface(
           padding: EdgeInsets.zero,
           child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                DefaultTextStyle(
+                DefaultTextStyle.merge(
                   style: const TextStyle(
                     color: AppTheme.textPrimary,
                     fontSize: 20,
@@ -48,7 +53,7 @@ class GlassMatchDialog extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 20),
-                DefaultTextStyle(
+                DefaultTextStyle.merge(
                   style: const TextStyle(
                     color: AppTheme.textPrimary,
                     fontSize: 16,

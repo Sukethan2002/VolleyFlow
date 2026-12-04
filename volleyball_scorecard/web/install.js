@@ -31,10 +31,3 @@ window.volleyFlowDownloadApk = async function () {
   return true;
 };
 
-// The production build includes Flutter's offline worker. Download all of the
-// app assets after activation, rather than only the screens visited so far.
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.ready.then((registration) => {
-    registration.active?.postMessage('downloadOffline');
-  }).catch(() => { /* Installation can still be retried on the next visit. */ });
-}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/keyboard_support.dart';
 import '../../app/app_shell.dart';
 import '../../data/team_repository.dart';
 import '../../data/tournament_repository.dart';
@@ -151,6 +152,7 @@ class _TournamentDrawScreenState extends State<TournamentDrawScreen> {
         content: Form(
           key: form,
           child: TextFormField(
+            scrollPadding: KeyboardSupport.scrollPadding,
             initialValue: venue,
             maxLength: 150,
             decoration: const InputDecoration(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/team_repository.dart';
 import '../models/team.dart';
 import 'frosted_popup_surface.dart';
+import 'keyboard_support.dart';
 
 class TournamentTeamField extends StatelessWidget {
   final String label, initial;
@@ -44,6 +45,7 @@ class TournamentTeamField extends StatelessWidget {
       onSelected: onChanged,
       fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
           TextFormField(
+            scrollPadding: KeyboardSupport.scrollPadding,
             controller: controller,
             focusNode: focusNode,
             onChanged: onChanged,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'glass_match_dialog.dart';
+import 'keyboard_support.dart';
 
 class SearchSortBar extends StatefulWidget {
   final String hint, selected;
@@ -131,6 +132,7 @@ class _SearchSortBarState extends State<SearchSortBar> {
               children: [
                 Expanded(
                   child: TextField(
+                    scrollPadding: KeyboardSupport.scrollPadding,
                     controller: _controller,
                     onChanged: (value) {
                       widget.onSearch(value);

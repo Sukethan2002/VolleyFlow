@@ -10,6 +10,7 @@ import '../widgets/liquid_glass_panel.dart';
 import '../theme/app_theme.dart';
 import '../widgets/match_summary_widgets.dart';
 import '../widgets/developer_contact.dart';
+import '../widgets/offline_access_card.dart';
 import 'how_to_use_screen.dart';
 
 class BackupRestoreScreen extends StatefulWidget {
@@ -404,6 +405,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                               ),
                             ),
                             const SizedBox(height: 16),
+                            const OfflineAccessCard(),
                             const Text(
                               'Backup & Restore',
                               style: TextStyle(

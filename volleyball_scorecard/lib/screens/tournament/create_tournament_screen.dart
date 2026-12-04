@@ -9,6 +9,7 @@ import '../../widgets/app_brand_header.dart';
 import '../../widgets/gradient_background.dart';
 import '../../widgets/liquid_glass_panel.dart';
 import '../../widgets/tournament_team_field.dart';
+import '../../widgets/keyboard_support.dart';
 
 class CreateTournamentScreen extends StatefulWidget {
   const CreateTournamentScreen({super.key});
@@ -131,6 +132,7 @@ class _CreateTournamentScreenState extends State<CreateTournamentScreen> {
                       child: Column(
                         children: [
                           TextFormField(
+                            scrollPadding: KeyboardSupport.scrollPadding,
                             controller: _name,
                             maxLength: 100,
                             decoration: const InputDecoration(
@@ -142,6 +144,7 @@ class _CreateTournamentScreenState extends State<CreateTournamentScreen> {
                           ),
                           const SizedBox(height: 12),
                           TextFormField(
+                            scrollPadding: KeyboardSupport.scrollPadding,
                             controller: _count,
                             keyboardType: TextInputType.number,
                             decoration: const InputDecoration(
@@ -168,6 +171,7 @@ class _CreateTournamentScreenState extends State<CreateTournamentScreen> {
                     const SizedBox(height: 16),
                     LiquidGlassPanel(
                       child: TextFormField(
+                        scrollPadding: KeyboardSupport.scrollPadding,
                         key: const ValueKey('tournament-venue'),
                         controller: _venue,
                         maxLength: 150,

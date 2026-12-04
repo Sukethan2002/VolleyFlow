@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../widgets/keyboard_support.dart';
 import '../widgets/liquid_glass_panel.dart';
 import '../widgets/frosted_popup_surface.dart';
 import 'toss_setup_screen.dart';
@@ -179,40 +180,49 @@ class _NewMatchScreenState extends State<NewMatchScreen> {
   }
 
   void _showMorePoints() {
+    FocusManager.instance.primaryFocus?.unfocus();
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              16 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
             child: FrostedPopupSurface(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _SectionLabel('Choose points per set'),
-                  const SizedBox(height: 12),
-                  ...[20, 15, 10].map(
-                    (points) => ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        '$points points',
-                        style: const TextStyle(color: AppTheme.textPrimary),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _SectionLabel('Choose points per set'),
+                    const SizedBox(height: 12),
+                    ...[20, 15, 10].map(
+                      (points) => ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          '$points points',
+                          style: const TextStyle(color: AppTheme.textPrimary),
+                        ),
+                        trailing: _pointsPerSet == points
+                            ? const Icon(
+                                Icons.check_circle,
+                                color: AppTheme.primary,
+                              )
+                            : null,
+                        onTap: () {
+                          setState(() => _pointsPerSet = points);
+                          Navigator.pop(context);
+                        },
                       ),
-                      trailing: _pointsPerSet == points
-                          ? const Icon(
-                              Icons.check_circle,
-                              color: AppTheme.primary,
-                            )
-                          : null,
-                      onTap: () {
-                        setState(() => _pointsPerSet = points);
-                        Navigator.pop(context);
-                      },
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -406,6 +416,7 @@ class _TeamFieldState extends State<_TeamField> {
             ValueListenableBuilder<TextEditingValue>(
               valueListenable: controller,
               builder: (context, value, _) => TextField(
+                scrollPadding: KeyboardSupport.scrollPadding,
                 controller: controller,
                 focusNode: focusNode,
                 onSubmitted: (_) => submit(),

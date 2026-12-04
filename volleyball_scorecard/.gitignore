@@ -32,6 +32,8 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+/work/browser-check/
+/work/browser-profile*/
 
 # Symbolication related
 app.*.symbols
