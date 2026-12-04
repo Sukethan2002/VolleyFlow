@@ -72,6 +72,26 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
         style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
       ),
       const SizedBox(height: 16),
+      const LiquidGlassPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Draw planning only',
+              style: TextStyle(
+                color: AppTheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            SizedBox(height: 6),
+            Text(
+              'Create draws, assign teams and set dates. Tournament scoring and results are coming in a future version.',
+              style: TextStyle(color: AppTheme.textSecondary, height: 1.45),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
       FilledButton.icon(
         onPressed: _create,
         icon: const Icon(Icons.add),

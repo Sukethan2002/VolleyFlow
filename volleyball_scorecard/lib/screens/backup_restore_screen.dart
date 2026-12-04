@@ -71,6 +71,28 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   }
 
   Future<void> _export() => _run(() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => GlassMatchDialog(
+        title: const Text('Download backup?'),
+        content: const Text(
+          'Save your teams, matches, tournaments and saved draft in a backup file. Keep it before uninstalling, then use Upload data to restore it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.file_download_rounded),
+            label: const Text('Download'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    _stage = 'downloading the backup';
     final backup = await _repository.capture();
     final stamp = backup.exportedAt
         .toLocal()

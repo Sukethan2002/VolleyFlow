@@ -181,7 +181,7 @@ class VolleyballMark extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.contain,
-        semanticLabel: 'VolleyFlow volleyball scorecard logo',
+        semanticLabel: 'VolleyFlow volleyball, champion crown and scorecard logo',
         errorBuilder: (context, error, stackTrace) => SizedBox.square(
           dimension: size,
           child: const DecoratedBox(
