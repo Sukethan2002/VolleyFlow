@@ -17,6 +17,9 @@ import '../widgets/glass_match_dialog.dart';
 import '../widgets/match_summary_widgets.dart';
 import '../widgets/undo_point_button.dart';
 import '../widgets/leave_match_button.dart';
+import '../models/set_rotation.dart';
+import '../widgets/rotation_dialogs.dart';
+import '../widgets/movable_rotation_overlay.dart';
 import 'final_scorecard_screen.dart';
 import 'toss_setup_screen.dart';
 
@@ -95,6 +98,8 @@ class LiveMatchScreen extends StatefulWidget {
   final bool teamAStartsLeft;
   final MatchRepository? repository;
   final Map<String, dynamic>? draft;
+  final SetRotation? rotation;
+  final bool askRotation;
 
   const LiveMatchScreen({
     super.key,
@@ -108,6 +113,8 @@ class LiveMatchScreen extends StatefulWidget {
     this.tossChoice = 'Serve',
     this.repository,
     this.draft,
+    this.rotation,
+    this.askRotation = false,
   });
 
   factory LiveMatchScreen.fromDraft(Map<String, dynamic> draft) =>
@@ -148,6 +155,11 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
   Route<dynamic>? _sessionRoute;
   bool _allowExit = false;
   late String _matchId;
+  SetRotation? _rotation;
+  bool _rotationEnabled = false,
+      _rotationNeedsSetup = false,
+      _rotationOpen = false;
+  bool _rotationChoicePending = false;
   Map<String, dynamic> _snapshot() => {
     'version': 1,
     'id': _matchId,
@@ -172,6 +184,10 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
     'aTimeouts': List.of(_aTimeouts),
     'bTimeouts': List.of(_bTimeouts),
     'sets': _sets.map((s) => s.toJson()).toList(),
+    'rotationEnabled': _rotationEnabled,
+    'rotationChoicePending': _rotationChoicePending,
+    'rotationNeedsSetup': _rotationNeedsSetup,
+    'rotation': _rotation?.toJson(),
     'decidingTarget': _decidingTarget,
     'needsDecidingSetup': _needsDecidingSetup,
     'decidingToss': _decidingToss == null
@@ -234,6 +250,9 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
     );
     _server = _firstServer = widget.firstServer;
     _aStartsLeft = widget.teamAStartsLeft;
+    _rotation = widget.rotation;
+    _rotationEnabled = _rotation != null;
+    _rotationChoicePending = widget.askRotation && !_rotationEnabled;
     final draft = widget.draft;
     _matchId =
         draft?['id'] as String? ??
@@ -257,6 +276,15 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
       );
       _decidingTarget = draft['decidingTarget'] as int?;
       _needsDecidingSetup = draft['needsDecidingSetup'] as bool;
+      _rotationEnabled = draft['rotationEnabled'] as bool? ?? _rotationEnabled;
+      _rotationChoicePending =
+          draft['rotationChoicePending'] as bool? ?? _rotationChoicePending;
+      _rotationNeedsSetup = draft['rotationNeedsSetup'] as bool? ?? false;
+      if (draft['rotation'] != null) {
+        _rotation = SetRotation.fromJson(
+          Map<String, dynamic>.from(draft['rotation'] as Map),
+        );
+      }
       final toss = draft['decidingToss'] as Map<String, dynamic>?;
       if (toss != null) {
         _decidingToss = TossResult(
@@ -278,7 +306,128 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
         }
       };
       _publishScore();
+      if (_rotationChoicePending) _chooseInitialRotation();
     });
+  }
+
+  Future<void> _chooseInitialRotation() async {
+    if (!_rotationChoicePending || _rotationOpen || _busy) return;
+    _rotationOpen = true;
+    bool? enabled;
+    try {
+      enabled = await chooseRotation(
+        context,
+        teamA: widget.teamA,
+        teamB: widget.teamB,
+        aOnLeft: _aOnLeft,
+      );
+    } finally {
+      _rotationOpen = false;
+    }
+    if (!mounted || enabled == null) return;
+    setState(() {
+      _rotationChoicePending = false;
+      _rotationEnabled = enabled!;
+      _rotationNeedsSetup = enabled;
+    });
+    if (enabled) await _setupSetRotation();
+  }
+
+  Future<void> _setupSetRotation() async {
+    if (!_rotationEnabled ||
+        _rotationOpen ||
+        _needsDecidingSetup ||
+        !_rotationNeedsSetup) {
+      return;
+    }
+    _rotationOpen = true;
+    try {
+      final previous = _sets.isEmpty ? null : _sets.last.rotation;
+      final result = await setupRotation(
+        context,
+        teamA: widget.teamA,
+        teamB: widget.teamB,
+        set: _set,
+        aOnLeft: _aOnLeft,
+        firstServingA: _firstServer == widget.teamA,
+        initialA: previous?.view.a,
+        initialB: previous?.view.b,
+      );
+      if (!mounted || result == null) return;
+      setState(() {
+        _rotation = result;
+        _rotationNeedsSetup = false;
+      });
+    } finally {
+      _rotationOpen = false;
+    }
+  }
+
+  Future<void> _showRotation() async {
+    if (!_rotationEnabled ||
+        _busy ||
+        _timeoutOpen ||
+        _pendingMatch != null ||
+        _rotationOpen) {
+      return;
+    }
+    if (_needsDecidingSetup) {
+      await _configureDecidingSet();
+      return;
+    }
+    if (_rotationNeedsSetup) {
+      await _setupSetRotation();
+      return;
+    }
+    if (_rotation == null) return;
+    _rotationOpen = true;
+    try {
+      final command = await viewRotation(
+        context,
+        teamA: widget.teamA,
+        teamB: widget.teamB,
+        set: _set,
+        aOnLeft: _aOnLeft,
+        rotation: _rotation!,
+      );
+      if (!mounted || command == null) return;
+      SetRotation? updated;
+      if (command == RotationCommand.undo) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => GlassMatchDialog(
+            title: const Text('Undo last lineup change?'),
+            content: const Text(
+              'Revert the latest substitution or number correction. Scores stay unchanged.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Undo change'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed == true) updated = _rotation!.undoChange();
+      } else {
+        updated = await changeRotation(
+          context,
+          rotation: _rotation!,
+          teamA: widget.teamA,
+          teamB: widget.teamB,
+          correction: command == RotationCommand.correct,
+        );
+      }
+      if (!mounted || updated == null) return;
+      setState(() => _rotation = updated);
+    } finally {
+      _rotationOpen = false;
+    }
+    if (mounted) await _showRotation();
   }
 
   void _clearSession() {
@@ -402,10 +551,19 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
             teamATimeouts: old.teamATimeouts,
             teamBTimeouts: old.teamBTimeouts,
             courtSwitchPoint: old.courtSwitchPoint,
+            rotation: old.rotation?.withFirstServer(
+              (old.setNumber.isOdd
+                      ? result.firstServer
+                      : result.firstServer == widget.teamA
+                      ? widget.teamB
+                      : widget.teamA) ==
+                  widget.teamA,
+            ),
           );
         }
       }
       _server = _events.isEmpty ? _firstServer : _events.last;
+      _rotation = _rotation?.withFirstServer(_firstServer == widget.teamA);
     });
     if (widget.draft != null) {
       try {
@@ -513,8 +671,16 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
   }
 
   void _point(String team) {
-    if (_busy || _needsDecidingSetup || _pendingMatch != null) return;
+    if (_busy ||
+        _rotationOpen ||
+        _rotationChoicePending ||
+        _rotationNeedsSetup ||
+        _needsDecidingSetup ||
+        _pendingMatch != null) {
+      return;
+    }
     setState(() {
+      _rotation = _rotation?.point(team == widget.teamA);
       if (team == widget.teamA) {
         _a++;
       } else {
@@ -527,8 +693,36 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
   }
 
   void _undo() {
-    if (_events.isEmpty || _busy || _pendingMatch != null) return;
+    if (_events.isEmpty || _busy || _rotationOpen || _pendingMatch != null) {
+      return;
+    }
+    if (_rotation != null && !_rotation!.canUndoPoint) {
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => GlassMatchDialog(
+          title: const Text('Lineup changed after this point'),
+          content: const Text(
+            'Open Rotation and undo the later lineup change first. Then undo this point so the player positions stay correct.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Keep scoring'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _showRotation();
+              },
+              child: const Text('Open rotation'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     setState(() {
+      _rotation = _rotation?.undoPoint();
       final team = _events.removeLast();
       if (team == widget.teamA) {
         _a--;
@@ -590,6 +784,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
         teamATimeouts: List.of(_aTimeouts),
         teamBTimeouts: List.of(_bTimeouts),
         courtSwitchPoint: _courtsSwapped ? _switchPoint : null,
+        rotation: _rotation,
       ),
     );
     if (aWon) {
@@ -641,8 +836,14 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
       _aStartsLeft = !_aStartsLeft;
       _busy = false;
       _needsDecidingSetup = _set == widget.bestOf;
+      _rotation = null;
+      _rotationNeedsSetup = _rotationEnabled;
     });
-    if (_needsDecidingSetup) await _configureDecidingSet();
+    if (_needsDecidingSetup) {
+      await _configureDecidingSet();
+    } else {
+      await _setupSetRotation();
+    }
   }
 
   Future<void> _configureDecidingSet() async {
@@ -761,6 +962,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
       }
       _needsDecidingSetup = false;
     });
+    await _setupSetRotation();
   }
 
   Future<void> _saveMatch() async {
@@ -879,6 +1081,7 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
         teamATimeouts: List.of(_aTimeouts),
         teamBTimeouts: List.of(_bTimeouts),
         courtSwitchPoint: _courtsSwapped ? _switchPoint : null,
+        rotation: _rotation,
       ),
       tosses: [
         if (_openingToss.winner.isNotEmpty)
@@ -910,6 +1113,8 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
         _timeoutOpen ||
         _busy ||
         _pendingMatch != null ||
+        _rotationNeedsSetup ||
+        _rotationChoicePending ||
         _needsDecidingSetup) {
       return;
     }
@@ -987,7 +1192,12 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
             width: double.infinity,
             child: FilledButton(
               key: ValueKey('point-$team'),
-              onPressed: _busy || _needsDecidingSetup || _pendingMatch != null
+              onPressed:
+                  _busy ||
+                      _rotationChoicePending ||
+                      _rotationNeedsSetup ||
+                      _needsDecidingSetup ||
+                      _pendingMatch != null
                   ? null
                   : () => _point(team),
               style: FilledButton.styleFrom(
@@ -1006,7 +1216,9 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
               onPressed:
                   _busy ||
                       _timeoutOpen ||
+                      _rotationChoicePending ||
                       _needsDecidingSetup ||
+                      _rotationNeedsSetup ||
                       _pendingMatch != null ||
                       usedTimeouts >= 2
                   ? null
@@ -1034,197 +1246,218 @@ class _LiveMatchScreenState extends State<LiveMatchScreen> {
             selectedIndex: 2,
             onSelected: _navigateAway,
           ),
-          body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 820),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
+          body: MovableRotationOverlay(
+            visible: _rotationEnabled && _pendingMatch == null,
+            onPressed: _busy || _timeoutOpen ? null : _showRotation,
+            child: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 820),
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      18,
+                      16,
+                      _rotationEnabled ? 100 : 28,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _pendingMatch?.isStopped == true
+                                    ? 'Match stopped'
+                                    : _pendingMatch != null
+                                    ? 'Match complete'
+                                    : 'Live match',
+                                style: const TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            LeaveMatchButton(
+                              onDiscard:
+                                  _busy || _timeoutOpen || _pendingMatch != null
+                                  ? null
+                                  : _discardAndStartNew,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _pendingMatch != null
+                              ? matchResultLabel(_pendingMatch!)
+                              : 'SET $_set OF ${widget.bestOf} · TARGET $_target · WIN BY 2',
+                          style: TextStyle(
+                            color: _pendingMatch != null
+                                ? AppTheme.secondary
+                                : AppTheme.primary,
+                            fontSize: _pendingMatch != null ? 22 : 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        if (_set == widget.bestOf && !_needsDecidingSetup)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
                             child: Text(
-                              _pendingMatch?.isStopped == true
-                                  ? 'Match stopped'
-                                  : _pendingMatch != null
-                                  ? 'Match complete'
-                                  : 'Live match',
-                              style: const TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              _courtsSwapped
+                                  ? 'Sides changed at $_switchPoint points · Score buttons now match the new court sides.'
+                                  : 'Final-set court change when either team reaches $_switchPoint points.',
+                              style: const TextStyle(color: AppTheme.secondary),
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          LeaveMatchButton(
-                            onDiscard:
-                                _busy || _timeoutOpen || _pendingMatch != null
-                                ? null
-                                : _discardAndStartNew,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _pendingMatch != null
-                            ? matchResultLabel(_pendingMatch!)
-                            : 'SET $_set OF ${widget.bestOf} · TARGET $_target · WIN BY 2',
-                        style: TextStyle(
-                          color: _pendingMatch != null
-                              ? AppTheme.secondary
-                              : AppTheme.primary,
-                          fontSize: _pendingMatch != null ? 22 : 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      if (_set == widget.bestOf && !_needsDecidingSetup)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            _courtsSwapped
-                                ? 'Sides changed at $_switchPoint points · Score buttons now match the new court sides.'
-                                : 'Final-set court change when either team reaches $_switchPoint points.',
-                            style: const TextStyle(color: AppTheme.secondary),
-                          ),
-                        ),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: LiquidGlassPanel(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Toss winner: ${_openingToss.winner}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Choice: ${_openingToss.choice} · First serve: ${_openingToss.firstServer}',
-                                    style: const TextStyle(
-                                      color: AppTheme.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (_decidingToss != null || _skippedToss) ...[
-                            const SizedBox(width: 10),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Expanded(
                               child: LiquidGlassPanel(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Set ${widget.bestOf} toss',
+                                      'Toss winner: ${_openingToss.winner}',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      _skippedToss
-                                          ? 'No new toss'
-                                          : 'Winner: ${_decidingToss!.winner}',
-                                    ),
-                                    if (_decidingToss != null)
-                                      Text(
-                                        'Choice: ${_decidingToss!.choice} · First serve: ${_decidingToss!.firstServer}',
-                                        style: const TextStyle(
-                                          color: AppTheme.textSecondary,
-                                        ),
+                                      'Choice: ${_openingToss.choice} · First serve: ${_openingToss.firstServer}',
+                                      style: const TextStyle(
+                                        color: AppTheme.textSecondary,
                                       ),
+                                    ),
                                   ],
                                 ),
                               ),
                             ),
-                          ],
-                        ],
-                      ),
-                      if (_needsDecidingSetup)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: FilledButton(
-                            onPressed: _configureDecidingSet,
-                            child: const Text('Set up deciding set'),
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: _teamPanel(_aOnLeft)),
-                          const SizedBox(width: 12),
-                          Expanded(child: _teamPanel(!_aOnLeft)),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: UndoPointButton(
-                          onPressed:
-                              _events.isEmpty || _busy || _pendingMatch != null
-                              ? null
-                              : _undo,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Center(
-                        child: OutlinedButton.icon(
-                          onPressed:
-                              _busy || _timeoutOpen || _pendingMatch != null
-                              ? null
-                              : _stopMatch,
-                          icon: const Icon(Icons.stop_circle_outlined),
-                          label: const Text('Stop match'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFFFA8AC),
-                          ),
-                        ),
-                      ),
-                      if (_busy && _pendingMatch != null)
-                        const Center(
-                          child: Column(
-                            children: [
-                              CircularProgressIndicator(),
-                              SizedBox(height: 8),
-                              Text('Saving scorecard…'),
+                            if (_decidingToss != null || _skippedToss) ...[
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: LiquidGlassPanel(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Set ${widget.bestOf} toss',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        _skippedToss
+                                            ? 'No new toss'
+                                            : 'Winner: ${_decidingToss!.winner}',
+                                      ),
+                                      if (_decidingToss != null)
+                                        Text(
+                                          'Choice: ${_decidingToss!.choice} · First serve: ${_decidingToss!.firstServer}',
+                                          style: const TextStyle(
+                                            color: AppTheme.textSecondary,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ],
+                          ],
+                        ),
+                        if (_needsDecidingSetup)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: FilledButton(
+                              onPressed: _configureDecidingSet,
+                              child: const Text('Set up deciding set'),
+                            ),
+                          ),
+                        if (_rotationNeedsSetup && !_needsDecidingSetup)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: FilledButton.icon(
+                              onPressed: _setupSetRotation,
+                              icon: const Icon(Icons.grid_on_outlined),
+                              label: Text('Set $_set starting lineup required'),
+                            ),
+                          ),
+                        const SizedBox(height: 16),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: _teamPanel(_aOnLeft)),
+                            const SizedBox(width: 12),
+                            Expanded(child: _teamPanel(!_aOnLeft)),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: UndoPointButton(
+                            onPressed:
+                                _events.isEmpty ||
+                                    _busy ||
+                                    _pendingMatch != null
+                                ? null
+                                : _undo,
                           ),
                         ),
-                      if (_saveError != null) ...[
-                        Text(_saveError!),
-                        FilledButton(
-                          onPressed: _saveMatch,
-                          child: const Text('Retry save'),
-                        ),
-                      ],
-                      if (_sets.isNotEmpty) ...[
                         const SizedBox(height: 12),
-                        const Text(
-                          'Completed sets',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        ..._sets.map(
-                          (s) => Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: SetScoreCard(
-                              score: s,
-                              teamA: widget.teamA,
-                              teamB: widget.teamB,
+                        Center(
+                          child: OutlinedButton.icon(
+                            onPressed:
+                                _busy || _timeoutOpen || _pendingMatch != null
+                                ? null
+                                : _stopMatch,
+                            icon: const Icon(Icons.stop_circle_outlined),
+                            label: const Text('Stop match'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFFFA8AC),
                             ),
                           ),
                         ),
+                        if (_busy && _pendingMatch != null)
+                          const Center(
+                            child: Column(
+                              children: [
+                                CircularProgressIndicator(),
+                                SizedBox(height: 8),
+                                Text('Saving scorecard…'),
+                              ],
+                            ),
+                          ),
+                        if (_saveError != null) ...[
+                          Text(_saveError!),
+                          FilledButton(
+                            onPressed: _saveMatch,
+                            child: const Text('Retry save'),
+                          ),
+                        ],
+                        if (_sets.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Completed sets',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          ..._sets.map(
+                            (s) => Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: SetScoreCard(
+                                score: s,
+                                teamA: widget.teamA,
+                                teamB: widget.teamB,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),

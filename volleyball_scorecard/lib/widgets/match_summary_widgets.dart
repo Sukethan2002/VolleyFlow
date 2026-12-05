@@ -4,6 +4,8 @@ import '../models/set_score.dart';
 import '../models/volleyball_match.dart';
 import '../theme/app_theme.dart';
 import 'liquid_glass_panel.dart';
+import 'rotation_court.dart';
+import 'rotation_dialogs.dart';
 
 String matchDateLabel(DateTime date) {
   final local = date.toLocal();
@@ -108,6 +110,43 @@ class SetScoreCard extends StatelessWidget {
             Text(
               '$teamB time-outs at: ${score.teamBTimeouts.join(', ')}',
               style: const TextStyle(color: AppTheme.textSecondary),
+            ),
+          if (score.rotation != null)
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text(
+                'Lineups and substitutions',
+                style: TextStyle(fontSize: 14),
+              ),
+              children: [
+                Text(
+                  '$teamA start P1–P6: ${score.rotation!.initialA.map((n) => '#$n').join(', ')}',
+                ),
+                Text(
+                  '$teamB start P1–P6: ${score.rotation!.initialB.map((n) => '#$n').join(', ')}',
+                ),
+                const SizedBox(height: 12),
+                const Text('Positions at end of play'),
+                const SizedBox(height: 8),
+                RotationCourt(
+                  teamA: teamA,
+                  teamB: teamB,
+                  a: score.rotation!.view.a,
+                  b: score.rotation!.view.b,
+                  aOnLeft: score.courtSwitchPoint == null
+                      ? score.teamAStartsLeft
+                      : !score.teamAStartsLeft,
+                ),
+                for (final change in score.rotation!.changes.take(100))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(rotationChangeLabel(change, teamA, teamB)),
+                  ),
+                if (score.rotation!.changes.length > 100)
+                  const Text(
+                    'More changes are retained in your downloaded backup.',
+                  ),
+              ],
             ),
         ],
       ),

@@ -51,6 +51,8 @@ void main() {
           await tester.ensureVisible(find.text('Start Set 1'));
           await tester.tap(find.text('Start Set 1'));
           await tester.pumpAndSettle();
+          await tester.tap(find.text('Continue without rotation'));
+          await tester.pumpAndSettle();
           if (finish) {
             for (var set = 1; set <= 2; set++) {
               for (var point = 0; point < 10; point++) {
@@ -133,6 +135,8 @@ void main() {
       await enterMatch();
       await tester.ensureVisible(find.text('Start Set 1'));
       await tester.tap(find.text('Start Set 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue without rotation'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('point-Eagles')));
       await tester.pumpAndSettle();
@@ -304,6 +308,8 @@ void main() {
     await tester.ensureVisible(find.text('Start Set 1'));
     await tester.tap(find.text('Start Set 1'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue without rotation'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('point-Eagles')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('timeout-Eagles')));
@@ -349,6 +355,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Start Set 1'));
       await tester.tap(find.text('Start Set 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue without rotation'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('point-Eagles')));
       await tester.pumpAndSettle();
@@ -444,6 +452,8 @@ void main() {
       expect(find.text('VolleyFlow'), findsOneWidget);
       await tester.ensureVisible(find.text('Start Set 1'));
       await tester.tap(find.text('Start Set 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue without rotation'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Live match'), findsOneWidget);

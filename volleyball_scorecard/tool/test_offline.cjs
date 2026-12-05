@@ -109,23 +109,45 @@ async function run(browserType, label, base) {
     await enterTeams(page, 'Offline Eagles', 'Offline Falcons');
     await page.getByText('Continue to toss setup', { exact: true }).click();
     await page.getByText('Start Set 1', { exact: true }).click();
+    await page.getByText('Use rotation', { exact: false }).click();
+    // Shared court rows: left P5/P4 + right P2/P1, then P6/P3 + P3/P6, then P1/P2 + P4/P5.
+    const jerseys = [5, 4, 12, 11, 6, 3, 13, 16, 1, 2, 14, 15];
+    for (let i = 0; i < jerseys.length; i++) {
+      await page.getByRole('textbox').nth(i).click();
+      await page.waitForTimeout(300);
+      await page.keyboard.type(String(jerseys[i]), { delay: 35 });
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(150);
+    }
+    await page.screenshot({ path: path.join(work, `${label}-rotation-lineup.png`) });
+    await page.getByText('Confirm lineup', { exact: true }).click();
     await page.getByText('+1 Point', { exact: true }).first().click();
+    await page.getByRole('button', { name: /^Rotation/ }).click();
+    await page.getByText('SERVING · #1', { exact: true }).waitFor();
+    await page.getByText('Close', { exact: true }).click();
     await page.getByText('Stop match', { exact: true }).click();
     await page.getByRole('textbox').fill('Offline test rain');
     await page.getByText('Stop & save match', { exact: true }).click();
     await page.getByText('Match stopped', { exact: true }).waitFor();
     const saved = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
     assert(Object.values(saved).some((value) => value.includes('Offline test rain')));
+    // SharedPreferences may wrap the stored JSON string in another JSON value.
+    assert(Object.values(saved).some((value) => value.includes('initialA') && value.includes('firstServingA')));
+    let previousWebKitPage;
     if (browserType === chromium) {
       // Close the process entirely, preserving only the test device profile.
       await context.close();
       page = await launch();
     } else {
-      await page.close();
+      // Windows WebKit's ephemeral worker context fails after its last
+      // controlled client closes. This covers a new page, not a cold restart.
+      // Keep that client until the replacement loads; test real iOS separately.
+      previousWebKitPage = page;
       page = await context.newPage();
     }
     await context.setOffline(true);
     await opened(page, base);
+    if (previousWebKitPage) await previousWebKitPage.close();
     await page.waitForFunction(() => window.volleyFlowOfflineStatus() === 'ready', { timeout: 15000 });
     const restored = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
     assert.deepEqual(restored, saved, 'Offline browser restart must preserve stored matches');
@@ -141,18 +163,21 @@ async function run(browserType, label, base) {
     await page.getByText('Continue to toss setup', { exact: true }).click();
     await page.getByText('Rankings', { exact: true }).click();
     await page.getByText('Save setup & leave', { exact: false }).click();
-    await page.close();
+    let previous = page;
     page = await context.newPage();
     await booted(page, base);
+    await previous.close();
     await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
     await page.getByText('Start Set 1', { exact: true }).click();
+    await page.getByText('Continue without rotation', { exact: false }).click();
     await page.getByText('+1 Point', { exact: true }).first().click();
     await page.getByText('+1 Point', { exact: true }).first().click();
     await page.getByText('Matches', { exact: true }).click();
     await page.getByText('Save draft & leave', { exact: false }).click();
-    await page.close();
+    previous = page;
     page = await context.newPage();
     await booted(page, base);
+    await previous.close();
     await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
     await page.getByText('Live match', { exact: true }).waitFor();
     await page.getByText('2', { exact: true }).waitFor();
@@ -171,7 +196,8 @@ async function run(browserType, label, base) {
     assert.equal(external.size, 0, `Unexpected network dependencies: ${[...external].join(', ')}`);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ browser: label,
-      offlineColdStart: browserType === chromium ? 'browser restart passed' : 'new page passed', offlineRefresh: 'passed',
+      offlineColdStart: browserType === chromium ? 'browser restart passed' : 'not covered: Windows WebKit temporary-context limitation',
+      offlineNewPage: 'passed', offlineRefresh: 'passed',
       savedMatch: 'preserved', offlineScoring: 'passed', offlineTossAndLiveDraftResume: 'passed',
       externalRequests: external.size }));
   } catch (error) {
@@ -194,7 +220,7 @@ async function run(browserType, label, base) {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}/`;
   try {
-    await run(chromium, 'chromium', base);
+    if (process.env.VF_BROWSER !== 'webkit') await run(chromium, 'chromium', base);
     await run(webkit, 'webkit', base);
     // Use a fresh scoped URL and profile to verify failed downloads never report Ready.
     missingFont = true;
@@ -214,3 +240,4 @@ async function run(browserType, label, base) {
     } finally { await context.close(); cleanupProfile(failureProfile); }
   } finally { server.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });
+

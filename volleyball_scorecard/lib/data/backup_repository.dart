@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../models/team.dart';
 import '../models/volleyball_match.dart';
 import '../models/set_score.dart';
+import '../models/set_rotation.dart';
 import 'team_repository.dart';
 import 'match_repository.dart';
 import 'match_draft_repository.dart';
@@ -167,6 +168,7 @@ class BackupData {
     }
     _timeouts(s.teamATimeouts);
     _timeouts(s.teamBTimeouts);
+    s.rotation?.validateAgainst(s.teamAScore, s.teamBScore, s.firstServer == a);
   }
 
   static void _timeouts(List<String> values) {
@@ -218,6 +220,44 @@ class BackupData {
       throw const FormatException('Invalid draft toss winner.');
     }
     final events = List<String>.from(d['events'] as List);
+    final rotationEnabled = d['rotationEnabled'] ?? false;
+    final rotationNeedsSetup = d['rotationNeedsSetup'] ?? false;
+    final rotationChoicePending = d['rotationChoicePending'] ?? false;
+    if (rotationEnabled is! bool ||
+        rotationChoicePending is! bool ||
+        (rotationChoicePending &&
+            (rotationEnabled || d['a'] != 0 || d['b'] != 0 || d['set'] != 1)) ||
+        rotationNeedsSetup is! bool ||
+        (!rotationEnabled && (rotationNeedsSetup || d['rotation'] != null))) {
+      throw const FormatException('Invalid rotation preference.');
+    }
+    if (rotationEnabled) {
+      if (rotationNeedsSetup) {
+        if (d['rotation'] != null || d['a'] != 0 || d['b'] != 0) {
+          throw const FormatException(
+            'A new lineup cannot contain scored points.',
+          );
+        }
+      } else {
+        if (d['rotation'] == null) {
+          throw const FormatException('Missing rotation lineup.');
+        }
+        final rotation = SetRotation.fromJson(
+          Map<String, dynamic>.from(d['rotation'] as Map),
+        );
+        rotation.validateAgainst(
+          d['a'] as int,
+          d['b'] as int,
+          d['firstServer'] == d['teamA'],
+          points: events.map((t) => t == d['teamA']).toList(),
+        );
+        if (rotation.view.servingA != (d['server'] == d['teamA'])) {
+          throw const FormatException(
+            'Rotation server does not match the scoreboard.',
+          );
+        }
+      }
+    }
     if (events.any((t) => ![d['teamA'], d['teamB']].contains(t)) ||
         events.where((t) => t == d['teamA']).length != d['a'] ||
         events.where((t) => t == d['teamB']).length != d['b']) {

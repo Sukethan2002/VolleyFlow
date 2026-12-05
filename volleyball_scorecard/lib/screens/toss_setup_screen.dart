@@ -57,6 +57,7 @@ class _TossSetupScreenState extends State<TossSetupScreen> {
   bool _allowExit = false, _leaving = false;
   late final String _setupId;
   VoidCallback? _resume;
+  bool _startingMatch = false;
 
   String get _choice => _winnerChoice == 'side'
       ? 'Court side'
@@ -498,42 +499,49 @@ class _TossSetupScreenState extends State<TossSetupScreen> {
   }
 
   Future<void> _startMatch() async {
-    setState(() => _allowExit = true);
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
-    _clearToss();
-    if (widget.onComplete != null) {
-      widget.onComplete!(
-        TossResult(
-          winner: _tossWinner,
-          choice: _winnerChoice == 'side'
-              ? 'Court side'
-              : (_firstServer == _tossWinner ? 'Serve' : 'Receive'),
-          firstServer: _firstServer,
-          teamAStartsLeft: _teamAStartsLeft,
+    if (_startingMatch) return;
+    _startingMatch = true;
+    try {
+      setState(() => _allowExit = true);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      _clearToss();
+      if (widget.onComplete != null) {
+        widget.onComplete!(
+          TossResult(
+            winner: _tossWinner,
+            choice: _winnerChoice == 'side'
+                ? 'Court side'
+                : (_firstServer == _tossWinner ? 'Serve' : 'Receive'),
+            firstServer: _firstServer,
+            teamAStartsLeft: _teamAStartsLeft,
+          ),
+        );
+        return;
+      }
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => LiveMatchScreen(
+            teamA: widget.teamA,
+            teamB: widget.teamB,
+            bestOf: widget.bestOf,
+            pointsPerSet: widget.pointsPerSet,
+            firstServer: _firstServer,
+            teamAStartsLeft: _teamAStartsLeft,
+            tossWinner: _tossWinner,
+            askRotation: true,
+            draft: widget.savedDraft == null
+                ? null
+                : {..._draft(), 'stage': 'live'},
+            tossChoice: _winnerChoice == 'side'
+                ? 'Court side'
+                : (_firstServer == _tossWinner ? 'Serve' : 'Receive'),
+          ),
         ),
       );
-      return;
+    } finally {
+      _startingMatch = false;
     }
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => LiveMatchScreen(
-          teamA: widget.teamA,
-          teamB: widget.teamB,
-          bestOf: widget.bestOf,
-          pointsPerSet: widget.pointsPerSet,
-          firstServer: _firstServer,
-          teamAStartsLeft: _teamAStartsLeft,
-          tossWinner: _tossWinner,
-          draft: widget.savedDraft == null
-              ? null
-              : {..._draft(), 'stage': 'live'},
-          tossChoice: _winnerChoice == 'side'
-              ? 'Court side'
-              : (_firstServer == _tossWinner ? 'Serve' : 'Receive'),
-        ),
-      ),
-    );
   }
 }
 

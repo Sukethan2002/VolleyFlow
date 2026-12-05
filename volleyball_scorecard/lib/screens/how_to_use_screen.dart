@@ -37,6 +37,16 @@ class HowToUseScreen extends StatelessWidget {
       ],
     ),
     (
+      icon: Icons.sync,
+      title: 'Track player rotation',
+      steps: [
+        'After the opening toss, the live page asks Use rotation or Continue without rotation. Team names follow the toss court sides. When enabled, confirm all 12 jersey numbers before each set.',
+        'Tap the floating Rotation court button to see positions and the server. Drag it to move; its position is remembered on this device. The receiving team rotates when it wins service. Changing ends does not rotate players.',
+        'Use Substitute player for up to six regular substitutions per team per set. A starter leaves once and returns once, for the same substitute. Add multiple changes in one request; another request needs a completed rally.',
+        'Correct number fixes typing mistakes only. Undo later lineup changes before undoing an earlier point. Libero replacements and exceptional substitutions are not tracked.',
+      ],
+    ),
+    (
       icon: Icons.save_outlined,
       title: 'Save, finish or stop a match',
       steps: [

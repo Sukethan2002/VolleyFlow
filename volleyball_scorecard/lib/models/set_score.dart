@@ -1,4 +1,7 @@
+import 'set_rotation.dart';
+
 class SetScore {
+  final SetRotation? rotation;
   final int setNumber;
   final int teamAScore;
   final int teamBScore;
@@ -18,6 +21,7 @@ class SetScore {
     this.teamATimeouts = const [],
     this.teamBTimeouts = const [],
     this.courtSwitchPoint,
+    this.rotation,
   });
 
   Map<String, Object?> toJson() {
@@ -31,6 +35,7 @@ class SetScore {
       'teamATimeouts': teamATimeouts,
       'teamBTimeouts': teamBTimeouts,
       'courtSwitchPoint': courtSwitchPoint,
+      'rotation': rotation?.toJson(),
     };
   }
 
@@ -45,6 +50,11 @@ class SetScore {
       teamATimeouts: List<String>.from(json['teamATimeouts'] as List? ?? []),
       teamBTimeouts: List<String>.from(json['teamBTimeouts'] as List? ?? []),
       courtSwitchPoint: json['courtSwitchPoint'] as int?,
+      rotation: json['rotation'] == null
+          ? null
+          : SetRotation.fromJson(
+              Map<String, dynamic>.from(json['rotation'] as Map),
+            ),
     );
   }
 }
